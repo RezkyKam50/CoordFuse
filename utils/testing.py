@@ -5,7 +5,7 @@ from torch import nn
 import torchvision
 import torchvision.transforms as T
 import os
-from models.ensemble_segmenter import EnsembleSegmenter
+from models.prithvi.ensemble_segmenter import EnsembleSegmenter
 
 t2img = T.ToPILImage()
 img2t = T.ToTensor()

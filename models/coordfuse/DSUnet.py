@@ -3,7 +3,7 @@ import torch.nn.functional as F
 import torch
 import torch.nn as nn
 from torch.nn.utils.parametrizations import spectral_norm
-from models.prithvi_encoder import PrithviEncoder
+from models.prithvi.prithvi_encoder import PrithviEncoder
 
 # Dual Stream Classical UNet
 # Reference from DS_Unet https://github.com/SebastianHafner/DS_UNet/blob/master/utils/networks.py
