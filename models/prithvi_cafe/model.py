@@ -11,8 +11,8 @@ class PrithviCafe(nn.Module):
         self.decoder = PT2Decoder(embed_dim=[160, 320, 640, 1280])
         self.head = nn.Conv2d(self.decoder.out_channels, num_classes, kernel_size=1)
     
-    def forward(self, x):
-        features = self.encoder(x)  # Returns 4 feature maps
+    def forward(self, sar=None, optical=None, dem=None, pw=None): # pass other modality for train loop compatiblity):
+        features = self.encoder(optical)  # Returns 4 feature maps
         decoder_out = self.decoder(features)  # Returns high-res feature
         logits = self.head(decoder_out)
         return logits

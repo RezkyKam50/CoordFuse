@@ -3,9 +3,9 @@ import torch.nn.functional as F
 import torch
 import torch.nn as nn
 from models.prithvi.prithvi_unet import PrithviUNet
-from models.hydraunet.GhostNet import GhostModule
-from models.hydraunet.PRCNPTN import PRCNPTNLayer
-from models.hydraunet.Attention import *
+from models.networks.GhostNet import GhostModule
+from models.networks.PRCNPTN import PRCNPTNLayer
+from models.networks.Attention import *
 
 # Dual Stream Classical UNet
 

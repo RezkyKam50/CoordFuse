@@ -61,8 +61,9 @@ class EvaNet(nn.Module):
         self.out_nonlin = nn.Sigmoid()
 
 
-    def forward(self, x, h):
+    def forward(self, sar=None, optical=None, dem=None, pw=None):
         
+        x, h = optical, dem
         # print("Input: ", x.shape, h.shape)
 
         x1, h1 = self.inc(x, h)

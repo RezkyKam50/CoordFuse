@@ -11,7 +11,7 @@ from torch.cuda.amp import autocast
 from scipy.ndimage import gaussian_filter
 import torch.nn.functional as F
 
-from models.blocks import DownBlock, UpBlockWithSkip, Block
+from models.prithvi.blocks import DownBlock, UpBlockWithSkip, Block
 
 
 
@@ -57,11 +57,9 @@ class UNet(nn.Module):
  
         return x
 
-    def forward(self, s1_img, s2_img, dem_img): # pass other modality for train loop compatiblity
+    def forward(self, sar=None, optical=None, dem=None, pw=None): # pass other modality for train loop compatiblity
 
-        del s1_img
-        del dem_img
-        x = self.forward_features(s2_img)
+        x = self.forward_features(optical)
         x = self.out(x)
         return x
     

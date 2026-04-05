@@ -6,25 +6,22 @@ from torchvision.models.segmentation import (
     deeplabv3_mobilenet_v3_large
 )
 from models.deeplab import DeepLabWrapper
-from models.coordfuse.UNet import UNet
+from models.networks.UNet import UNet
 from models.unet_three_plus import UNet3Plus
-from models.coordfuse.DSUnetExp import DSUnetExp          # Dual Modality Classical UNet
-from models.coordfuse.DSUnet import DSUNet
+from models.networks.DSUnetExp import DSUnetExp          # Dual Modality Classical UNet
+from models.networks.DSUnet import DSUNet
 from models.transunet import TransUNet, TransUNetWrapper
 from models.evanet.eva_net_model import EvaNet
 from models.prithvi.prithvi_unet import PrithviUNet
 from models.prithvi.prithvi_segmenter import PritviSegmenter
 from models.prithvi_cafe.model import PrithviCafe
 
-
 from segmentation_models_pytorch.losses import FocalLoss, LovaszLoss 
 from models.evanet.eva_loss import ElevationLossWrapper, ElevationLoss
 from utils.tversky import TverskyLoss
 from utils.customloss import DiceLoss, DiceLoss2 
 
-
-
-from models.coordfuse.config import (
+from models.networks.config import (
     Config_DSUnet, # Dual Stream | S1, S2 (Classic UNet),
     Config_DSUnet3P
 )
@@ -32,7 +29,7 @@ from models.coordfuse.config import (
 
 
 
-import os
+import os, multiprocessing
 from tqdm import tqdm
 from datetime import datetime
 from loguru import logger
@@ -305,10 +302,10 @@ def ph_loop(model, train_loader, valid_loader, criterion, device, writer, schedu
             for metric_name, metric_value in val_metrics.items():
                 writer.add_scalar(f"{metric_name}/valid", metric_value, epoch)
 
-        if model_dir and (epoch + 1) % 50 == 0:
-            checkpoint_path = os.path.join(model_dir, f"checkpoint_epoch_{epoch+1}.pt")
-            torch.save(model.state_dict(), checkpoint_path)
-            logger.info(f"Checkpoint saved: {checkpoint_path}")
+        # if model_dir and (epoch + 1) % 50 == 0:
+        #     checkpoint_path = os.path.join(model_dir, f"checkpoint_epoch_{epoch+1}.pt")
+        #     torch.save(model.state_dict(), checkpoint_path)
+        #     logger.info(f"Checkpoint saved: {checkpoint_path}")
 
     phase_summary = {
         'mean_train_loss': float(np.mean(phase_metrics['train_losses'])),
@@ -529,6 +526,7 @@ def aggregate_seed_results(all_seed_results):
 def main(args):
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     device = torch.device('mps') if torch.backends.mps.is_available() else device
+    multiprocessing.set_start_method('fork')
     logger.info(f'Using device: {device}')
     
     logger.info("Loading datasets...")
@@ -551,7 +549,7 @@ def main(args):
         train_loader   = get_loader_MM(args.data_path, DatasetType.TRAIN.value,   args)
         valid_loader   = get_loader_MM(args.data_path, DatasetType.VALID.value,   args)
         test_loader    = get_loader_MM(args.data_path, DatasetType.TEST.value,    args)
-        bolivia_loader = get_loader_MM(args.data_path, DatasetType.BOLIVIA.value, args)
+        second_test_loader = get_loader_MM(args.data_path, DatasetType.BOLIVIA.value, args)
 
         baseline = {
             "UNet_Sentinel2": UNet(
@@ -574,13 +572,16 @@ def main(args):
             "Prithvi_UNet_Sentinel2": PrithviUNet(
                 in_channels=6,
                 out_channels=2,
+                device="cuda",
                 weights_path="./models/prithvi/Prithvi-EO-1.0-100M/Prithvi_EO_V1_100M.pt" if os.path.exists("./models/prithvi/Prithvi-EO-1.0-100M/Prithvi_EO_V1_100M.pt") else None
             ),
             "Prithvi_Segmenter_Sentinel2": PritviSegmenter(
+                output_channels=2,
+                device="cuda",
                 weights_path="./models/prithvi/Prithvi-EO-1.0-100M/Prithvi_EO_V1_100M.pt" if os.path.exists("./models/prithvi/Prithvi-EO-1.0-100M/Prithvi_EO_V1_100M.pt") else None
             ),
-            "DeeplabV3_Resnet50_Sentinel2": DeepLabWrapper(deeplabv3_resnet50, in_channels=6),
-            "DeeplabV3_MobilenetV2Large_Sentinel2": DeepLabWrapper(deeplabv3_mobilenet_v3_large, in_channels=6),
+            "DeeplabV3_Resnet50_Sentinel2": DeepLabWrapper(deeplabv3_resnet50(), in_channels=6),
+            "DeeplabV3_MobilenetV2Large_Sentinel2": DeepLabWrapper(deeplabv3_mobilenet_v3_large(), in_channels=6),
             "DualSwinTransUNet_Sentinel2": TransUNetWrapper(TransUNet(dim=128, n_class=2, in_ch=6)),
             "PrithviCAFE_Sentinel2": PrithviCafe(in_channels=6, num_classes=2),
             "EvaNet_Sentinel2": EvaNet(n_channels=6, n_classes=2)
@@ -603,7 +604,7 @@ def main(args):
         for model_name, model in models.items():
             model.to(device)
             result = train(
-                model, model_name, train_loader, valid_loader, test_loader, bolivia_loader, 
+                model, model_name, train_loader, valid_loader, test_loader, second_test_loader, 
                 args, device, base_log_dir
             )
             torch.cuda.empty_cache()

@@ -179,7 +179,7 @@ class ResidualBlock(nn.Module):
 class CNN_Module(nn.Module):
     def __init__(self):
         super(CNN_Module, self).__init__()
-        self.block1 = ResidualBlock(7, 128, use_cbam=True)  # 添加 CBAM   ##cnn channal will be remaining 7 
+        self.block1 = ResidualBlock(6, 128, use_cbam=True)  # 添加 CBAM   ##cnn channal will be remaining 6
         self.block2 = ResidualBlock(128, 256, stride=2, use_cbam=True)
         self.block3 = ResidualBlock(256, 512, stride=2, use_cbam=True)
         self.block4 = ResidualBlock(512, 1024, stride=2, use_cbam=True)
@@ -265,7 +265,7 @@ class AdaptedPrithvi(nn.Module):
 
     def forward(self, x):
         # Define which channels go to encoder
-        encoder_idx = [1, 2, 3, 7, 11, 12]    ##Prthivi selected indices
+        encoder_idx = [0, 1, 2, 3, 4, 5]   ##Prthivi selected indices
         
         # Compute complementary indices (channels not in encoder_idx)
         all_idx = list(range(x.shape[1]))

@@ -1,7 +1,7 @@
 import torch.nn.functional as F
 import torch
 import torch.nn as nn
-from models.hydraunet.GhostNet import hard_sigmoid, _make_divisible
+from models.networks.GhostNet import hard_sigmoid, _make_divisible
 from torch.nn import init
 
 """

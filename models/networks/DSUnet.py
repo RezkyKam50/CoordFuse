@@ -104,25 +104,24 @@ class DSUNet(nn.Module):
             for param in self.s2_stream.parameters():
                 param.requires_grad = trainable
  
-
-    def forward(self, s1_img, s2_img, dem_img):
-        del dem_img
+ 
+    def forward(self, sar=None, optical=None, dem=None, pw=None):
 
         if self.fusion_scheme == "early":
-            fused_input = torch.cat([s1_img, s2_img], dim=1)
+            fused_input = torch.cat([sar, optical], dim=1)
             if self.use_prithvi:
-                prithvi_features = self.prithvi(s2_img)
+                prithvi_features = self.prithvi(optical)
                 return self.fused_stream(fused_input, prithvi_features=prithvi_features)
             return self.fused_stream(fused_input)
 
         elif self.fusion_scheme == "late":
-            s1_feature = self.s1_stream(s1_img)
+            s1_feature = self.s1_stream(sar)
 
             if self.use_prithvi:
-                prithvi_features = self.prithvi(s2_img)
-                s2_feature = self.s2_stream(s2_img, prithvi_features=prithvi_features)
+                prithvi_features = self.prithvi(optical)
+                s2_feature = self.s2_stream(optical, prithvi_features=prithvi_features)
             else:
-                s2_feature = self.s2_stream(s2_img)
+                s2_feature = self.s2_stream(optical)
 
             if self.use_attention:
  
@@ -132,8 +131,8 @@ class DSUNet(nn.Module):
             return self.out_conv(fusion)
 
         elif self.fusion_scheme == "middle":
-            s1_skips = self.s1_stream.encode(s1_img)
-            s2_skips = self.s2_stream.encode(s2_img)
+            s1_skips = self.s1_stream.encode(sar)
+            s2_skips = self.s2_stream.encode(optical)
 
             if self.use_attention:
  
@@ -145,7 +144,7 @@ class DSUNet(nn.Module):
                 )
 
             if self.use_prithvi:
-                prithvi_features = self.prithvi(s2_img)
+                prithvi_features = self.prithvi(optical)
                 fused_bottleneck = self.s2_stream._combine(fused_bottleneck, prithvi_features)
 
             s1_skips[-1] = fused_bottleneck
